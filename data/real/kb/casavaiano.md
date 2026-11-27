@@ -70,14 +70,14 @@ fino a 4 persone. In ogni appartamento si può aggiungere un letto singolo, con 
 ## Supplementi
 
 - Letto singolo aggiuntivo: 100 € per il soggiorno.
-- Animali: 50 € una volta sola per le pulizie e la sanificazione finali.
+- Animali: 50 € per animale, una volta sola per le pulizie e la sanificazione finali.
 - Teli piscina: 10 € a telo, per tutto il soggiorno.
 
 ## Animali
 
 Gli animali sono benvenuti: gatti e cani di taglia piccola o media. Il proprietario dell'animale
-risponde di eventuali danni. C'è un supplemento di 50 €, una volta sola per tutto il soggiorno
-(non a settimana), per le pulizie e la sanificazione finali.
+risponde di eventuali danni. C'è un supplemento di 50 € per ogni animale, una volta sola per tutto il
+soggiorno (non a settimana), per le pulizie e la sanificazione finali: con due cani sono 100 €.
 
 ## Arrivo e partenza
 
