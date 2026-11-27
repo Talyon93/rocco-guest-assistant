@@ -235,8 +235,19 @@ def answer_user(
         f"Guest language: {c.language}\n"
         f"Detected intent: {c.intent} {c.secondary_intents or ''}\n\n"
         f"<context>\n{context}\n</context>\n\n"
-        f"<guest_message>\n{message}\n</guest_message>"
+        f"<guest_message>\n{message}\n</guest_message>\n\n"
+        f"Reply in {language_name(c.language)}. A date without a year means its next occurrence "
+        "after today."
     )
+
+
+LANGUAGE_NAMES = {"it": "Italian", "en": "English", "de": "German", "fr": "French", "es": "Spanish"}
+
+
+def language_name(code: str) -> str:
+    """A language name at the end of the turn is followed more reliably than a code at the top:
+    in a long Italian conversation Haiku answered in English."""
+    return LANGUAGE_NAMES.get(code, f"the guest's language ({code})")
 
 
 def escalate_user(

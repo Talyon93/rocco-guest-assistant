@@ -358,3 +358,12 @@ def test_answer_routes():
     assert answer_route(live, classification(intent="booking", group_size=6)).model == (
         live.strong_model
     )
+
+
+def test_answer_turn_ends_with_language_and_year_rule():
+    from casavaiano.agent.prompts import answer_user
+
+    turn = answer_user("dal 24 al 30 giugno", date(2026, 11, 24), classification(language="it"), "")
+    assert turn.endswith(
+        "Reply in Italian. A date without a year means its next occurrence after today."
+    )
