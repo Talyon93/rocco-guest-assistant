@@ -34,3 +34,29 @@ def escalation_reason(c: Classification, live: bool = False) -> str | None:
     if c.confidence < MIN_CONFIDENCE:
         return f"low_confidence:{c.confidence:.2f}"
     return None
+
+
+# Hand-overs about a booking itself, where the guest may also ask general questions the knowledge
+# base answers (payment, cancellation rules). Complaints, refunds, safety, abuse and prompt
+# injection keep the fixed acknowledgement only.
+ANSWER_WHILE_HANDING_OVER = (
+    "intent:booking_change",
+    "intent:events",
+    "risk:booking_change",
+    "risk:discount_request",
+    "group_size:",
+    "units:",
+)
+
+
+SOFT_RISK_FLAGS = {"booking_change", "discount_request"}
+
+
+def answers_while_handing_over(reason: str | None, c: Classification, live: bool) -> bool:
+    """Live only: answer the general part of the message from the KB, and still hand it over.
+    Never when anything in the message is a complaint, refund, payment problem, safety, abuse or
+    prompt injection."""
+    if not (live and reason and reason.startswith(ANSWER_WHILE_HANDING_OVER)):
+        return False
+    intents = {c.intent, *c.secondary_intents}
+    return "complaint" not in intents and SOFT_RISK_FLAGS.issuperset(c.risk_flags)

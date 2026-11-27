@@ -17,6 +17,7 @@ from casavaiano.llm import LLMError, ToolCall
 from casavaiano.llm.fake import FakeLLM, FakeReply
 from casavaiano.observability import Tracer
 from casavaiano.rag.retriever import RetrievedChunk
+from casavaiano.tools.registry import ESCALATE_TOOL
 
 TODAY = date(2026, 11, 17)
 CHEAP, STRONG = "claude-haiku-5-5", "claude-opus-5-5"
@@ -367,3 +368,46 @@ def test_answer_turn_ends_with_language_and_year_rule():
     assert turn.endswith(
         "Reply in Italian. A date without a year means its next occurrence after today."
     )
+
+
+def live_assistant(handler):
+    return make_assistant(handler, availability_source="slope", kb_dir="data/real/kb")
+
+
+def test_live_handover_answers_the_general_part_and_still_hands_over():
+    answer = "La caparra è il 25%. Tommaso ha la tua richiesta e ti risponde di persona."
+
+    def handler(r):
+        if r.name == "classify":
+            return classification(intent="policies", language="en", risk_flags=["booking_change"])
+        if r.name == "escalate":
+            return DRAFT
+        return answer
+
+    assistant, fake = live_assistant(handler)
+    response = assistant.run("We go for this booking. How does payment work?", today=TODAY)
+
+    assert response.status == "escalated"
+    assert response.escalation_reason == "risk:booking_change"
+    assert response.reply == answer
+    assert response.escalation == DRAFT
+    decide = fake.calls("decide")[0]
+    assert "being handed to" in decide.messages[-1]["content"]
+    assert ESCALATE_TOOL not in {t["name"] for t in decide.tools}
+
+
+def test_live_complaint_gets_only_the_acknowledgement():
+    def handler(r):
+        if r.name == "classify":
+            return classification(
+                intent="booking_change", risk_flags=["booking_change", "complaint"]
+            )
+        if r.name == "escalate":
+            return DRAFT
+        raise AssertionError("no answer for a complaint")
+
+    assistant, fake = live_assistant(handler)
+    response = assistant.run("Voglio cambiare date e sono molto arrabbiato", today=TODAY)
+    assert response.status == "escalated"
+    assert response.reply.startswith("Grazie per il messaggio")
+    assert not fake.calls("decide")

@@ -84,6 +84,7 @@ class AgentState(TypedDict, total=False):
     today: date
     classification: Classification
     escalation_reason: str | None
+    handover: bool
     chunks: list[Any]
     messages: list[dict[str, Any]]
     pending_tool_calls: list[Any]

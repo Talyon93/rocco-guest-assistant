@@ -2,7 +2,7 @@ from typing import Any
 
 from casavaiano.agent import prompts
 from casavaiano.agent.grounding import numbers_in_sources, ungrounded_amounts
-from casavaiano.agent.guards import escalation_reason
+from casavaiano.agent.guards import answers_while_handing_over, escalation_reason
 from casavaiano.agent.routing import Route, answer_route, classify_route, escalate_route
 from casavaiano.agent.state import (
     AgentState,
@@ -73,7 +73,13 @@ class Nodes:
     def guard(self, state: AgentState) -> dict[str, Any]:
         if state.get("escalation_reason"):
             return {}
-        return {"escalation_reason": escalation_reason(state["classification"], self.persona.live)}
+        reason = escalation_reason(state["classification"], self.persona.live)
+        return {
+            "escalation_reason": reason,
+            "handover": answers_while_handing_over(
+                reason, state["classification"], self.persona.live
+            ),
+        }
 
     def retrieve(self, state: AgentState) -> dict[str, Any]:
         c = state["classification"]
@@ -115,6 +121,10 @@ class Nodes:
                     c,
                     prompts.format_context(state["chunks"]),
                     continuing=bool(state.get("history")),
+                    handover_reason=state.get("escalation_reason")
+                    if state.get("handover")
+                    else None,
+                    owner=self.persona.owner_short,
                 ),
             },
         ]
@@ -125,7 +135,11 @@ class Nodes:
                 prompts.answer_system(self.persona),
                 messages,
                 4096,
-                tools=self.toolbox.definitions(),
+                tools=[
+                    t
+                    for t in self.toolbox.definitions()
+                    if not (state.get("handover") and t["name"] == ESCALATE_TOOL)
+                ],
             )
         except LLMError as exc:
             return {"escalation_reason": f"llm_error:{type(exc).__name__}"}
@@ -166,9 +180,9 @@ class Nodes:
         )
         ungrounded = ungrounded_amounts(state.get("reply", ""), sources)
         if ungrounded:
-            return {"escalation_reason": f"ungrounded_amounts:{ungrounded}"}
+            return {"escalation_reason": f"ungrounded_amounts:{ungrounded}", "handover": False}
         if not state.get("reply"):
-            return {"escalation_reason": "empty_reply"}
+            return {"escalation_reason": "empty_reply", "handover": False}
         language = state["classification"].language
         reply = prompts.plain_text(state["reply"])
         return {"reply": prompts.localize_signature(reply, language, self.persona)}
@@ -203,9 +217,10 @@ class Nodes:
                 missing_info=["Read the original message and reply manually"],
             )
             calls = []
+        reply = state.get("reply") if state.get("handover") else None
         return {
             "escalation": draft,
-            "reply": prompts.acknowledgement(language, self.persona),
+            "reply": reply or prompts.acknowledgement(language, self.persona),
             "calls": calls,
         }
 

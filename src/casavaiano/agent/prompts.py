@@ -222,7 +222,13 @@ def classify_user(message: str, history: list[tuple[str, str]] | None = None) ->
 
 
 def answer_user(
-    message: str, today: date, c: Classification, context: str, continuing: bool = False
+    message: str,
+    today: date,
+    c: Classification,
+    context: str,
+    continuing: bool = False,
+    handover_reason: str | None = None,
+    owner: str = "the owner",
 ) -> str:
     follow_up = (
         "This message continues the conversation above: do not greet again, answer directly; "
@@ -236,8 +242,21 @@ def answer_user(
         f"Detected intent: {c.intent} {c.secondary_intents or ''}\n\n"
         f"<context>\n{context}\n</context>\n\n"
         f"<guest_message>\n{message}\n</guest_message>\n\n"
-        f"Reply in {language_name(c.language)}. A date without a year means its next occurrence "
+        + _handover_note(handover_reason, owner)
+        + f"Reply in {language_name(c.language)}. A date without a year means its next occurrence "
         "after today."
+    )
+
+
+def _handover_note(reason: str | None, owner: str) -> str:
+    if not reason:
+        return ""
+    return (
+        f"This message is being handed to {owner}, who will reply personally (reason: {reason}). "
+        "Answer only the general questions the CONTEXT covers, such as payment, deposit, "
+        "cancellation or changes policy. Do not confirm, change or promise anything about this "
+        f"booking, price, discount or group; say that {owner} has the request and will reply "
+        "personally about that.\n"
     )
 
 

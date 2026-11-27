@@ -4,6 +4,10 @@ classify -> guard -> retrieve -> decide <-> tools
                                    |
                                  answer -> END
       (guard, decide or answer may route to) escalate -> END
+
+Live mode, hand-overs about a booking (changes, groups, discounts, events): the guard's reason is
+kept, but the message still goes through decide and answer for the general questions, and
+escalate keeps that reply instead of the fixed acknowledgement.
 """
 
 import time
@@ -36,13 +40,17 @@ def build_graph(nodes: Nodes):
 
 
 def _after_retrieve(state: AgentState) -> str:
-    return "escalate" if state.get("escalation_reason") else "decide"
+    if state.get("escalation_reason") and not state.get("handover"):
+        return "escalate"
+    return "decide"
 
 
 def _after_decide(state: AgentState) -> str:
-    if state.get("escalation_reason"):
+    if state.get("pending_tool_calls"):
+        return "tools"
+    if state.get("escalation_reason") and not state.get("handover"):
         return "escalate"
-    return "tools" if state.get("pending_tool_calls") else "answer"
+    return "answer"
 
 
 def _after_answer(state: AgentState) -> str:
