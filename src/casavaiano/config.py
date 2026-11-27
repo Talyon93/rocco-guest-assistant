@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     # from the CASA_ICAL_* calendars, no prices (they are dynamic, see booking_url).
     availability_source: Literal["demo", "slope"] = "demo"
     booking_url: str = ""
+    # The website's page that opens the booking engine already filled in (Slope takes dates and
+    # guests only by POST): prenota.html?arrivo=...&partenza=...&adulti=...&bambini=...
+    booking_page_url: str = ""
     # Knowledge base folder. Empty = the fictional demo KB (data/kb), refused in slope mode.
     kb_dir: str = ""
 

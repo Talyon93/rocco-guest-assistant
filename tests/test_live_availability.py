@@ -224,3 +224,19 @@ def test_closed_season_and_new_year():
         d("2026-12-30"), d("2027-01-02"), 2, TODAY, calendars, "", lodgings
     )
     assert "New Year" in new_year["new_year"] and "closed" not in new_year
+
+
+def test_booking_link_is_prefilled_with_the_checked_stay():
+    page = "https://www.casavaiano.it/prenota.html"
+    tools = LiveTools(FakeCalendars({"Girasole": set()}), "https://booking.slope.it/x", page)
+    args = {"check_in": "2027-07-21", "check_out": "2027-07-28", "guests": 3, "children": 1}
+    result = tools.run("check_availability", args, TODAY)
+    checked = result["checked"]
+    assert result["booking_url"] == (
+        f"{page}?arrivo={checked['check_in']}&partenza={checked['check_out']}&adulti=2&bambini=1"
+    )
+    assert checked["check_in"] != args["check_in"]  # moved to the Saturday-to-Saturday week
+    plain = LiveTools(FakeCalendars({}), "https://booking.slope.it/x")
+    assert (
+        plain.run("check_availability", args, TODAY)["booking_url"] == "https://booking.slope.it/x"
+    )

@@ -4,6 +4,7 @@ import json
 from datetime import date
 from functools import lru_cache
 from typing import Any
+from urllib.parse import urlencode
 
 from casavaiano.config import KB_DIR
 from casavaiano.data import load_units
@@ -137,9 +138,10 @@ class DemoTools:
 class LiveTools:
     """The real apartments: availability from Slope's iCal calendars, no prices."""
 
-    def __init__(self, calendars: IcalCalendars, booking_url: str):
+    def __init__(self, calendars: IcalCalendars, booking_url: str, booking_page_url: str = ""):
         self.calendars = calendars
         self.booking_url = booking_url
+        self.booking_page_url = booking_page_url
 
     def definitions(self) -> list[dict[str, Any]]:
         escalate = next(t for t in tool_definitions() if t["name"] == ESCALATE_TOOL)
@@ -157,8 +159,13 @@ class LiveTools:
                     "check_in": _DATE,
                     "check_out": _DATE,
                     "guests": {"type": "integer", "description": "Total people, children included"},
+                    "children": {
+                        "type": "integer",
+                        "description": "How many of the guests are children aged 14 or younger; "
+                        "0 if none or not said",
+                    },
                 },
-                "required": ["check_in", "check_out", "guests"],
+                "required": ["check_in", "check_out", "guests", "children"],
                 "additionalProperties": False,
             },
         }
@@ -168,7 +175,7 @@ class LiveTools:
         if name != "check_availability":
             return {"error": f"Unknown tool {name!r}"}
         try:
-            return check_availability_live(
+            result = check_availability_live(
                 date.fromisoformat(args["check_in"]),
                 date.fromisoformat(args["check_out"]),
                 int(args["guests"]),
@@ -178,6 +185,14 @@ class LiveTools:
             )
         except (ToolError, ValueError, KeyError) as exc:
             return {"error": str(exc)}
+        if self.booking_page_url and "checked" in result:
+            result["booking_url"] = prefilled_booking_url(
+                self.booking_page_url,
+                result["checked"],
+                int(args["guests"]),
+                int(args.get("children") or 0),
+            )
+        return result
 
 
 @lru_cache
@@ -195,5 +210,22 @@ def make_toolbox(settings) -> DemoTools | LiveTools:
         urls = ical_urls()
         if not urls:
             raise ToolError("AVAILABILITY_SOURCE=slope but no CASA_ICAL_* calendars are set")
-        return LiveTools(_live_calendars(tuple(sorted(urls.items()))), settings.booking_url)
+        return LiveTools(
+            _live_calendars(tuple(sorted(urls.items()))),
+            settings.booking_url,
+            settings.booking_page_url,
+        )
     return DemoTools()
+
+
+def prefilled_booking_url(page: str, checked: dict, guests: int, children: int) -> str:
+    """Link to the website page that opens the booking engine with the checked dates and guests."""
+    children = max(0, min(children, guests - 1))
+    params = {
+        "arrivo": checked["check_in"],
+        "partenza": checked["check_out"],
+        "adulti": guests - children,
+    }
+    if children:
+        params["bambini"] = children
+    return f"{page}?{urlencode(params)}"

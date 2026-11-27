@@ -23,7 +23,8 @@ region `europe-west8` (Milan).
   `langfuse-secret-key`, `smtp-password`, `casa-ical-<apartment>` (8).
 - Plain env vars: `AVAILABILITY_SOURCE=slope`, `KB_DIR=data/real/kb`, `RETRIEVAL_K=6`,
   `EXPOSE_INTERNALS=false`, `ALLOWED_ORIGINS` (site domains), `TRUST_FORWARDED_FOR=true`,
-  `DAILY_BUDGET_USD=1`, `OWNER_NAME`, `BOOKING_URL`, SMTP host/user/recipient, `LANGFUSE_HOST`.
+  `DAILY_BUDGET_USD=1`, `OWNER_NAME`, `BOOKING_URL`,
+  `BOOKING_PAGE_URL=https://www.casavaiano.it/prenota.html` (prefilled booking links), SMTP host/user/recipient, `LANGFUSE_HOST`.
 
 ## Update after a change
 
