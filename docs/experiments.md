@@ -354,3 +354,22 @@ got "we'd be happy to host you"; February is closed. Haiku asked for exact dates
 reading the opening period. Fixes: the live availability tool now reports closed dates outside
 April-October (New Year handed to the owner), and the answer prompt states the opening period.
 Re-check of that case: "CasaVaiano is closed in February". Deployed.
+
+## 2026-11-27 · Issues from the owner's own tests on the live site
+
+From the production traces (read through the Langfuse API):
+- An Italian conversation got an English reply from Haiku, and "giugno" was read as June 2026.
+  The language was only a code at the top of the turn. Now the turn ends with "Reply in
+  Italian" and states which year a day and month without a year fall in.
+- Booking links were Slope's bare page. Slope takes dates and guests only by POST, so links now
+  point to the website's prenota.html with the checked dates, adults and children.
+- "We go for this booking, how does payment work, rules for rebooking?" got only the fixed
+  acknowledgement. Live hand-overs about a booking (changes, groups, discounts, events) now also
+  answer the general questions from the KB; complaints, refunds, safety, abuse and prompt
+  injection still get the acknowledgement alone.
+- "Posso venire quando voglio?" was handed over for low confidence (0.50). In live mode a vague
+  question now goes to the answer model, which can still hand over with the tool.
+- With the guest count missing, Haiku handed over instead of asking. Rule in the prompt and in
+  the escalate tool's description: never hand over for missing dates or guests.
+Re-checked on the owner's conversations: all answered correctly in Italian, 2027, prefilled link.
+Test cost about $0.17.

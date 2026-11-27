@@ -31,7 +31,9 @@ def escalation_reason(c: Classification, live: bool = False) -> str | None:
         return f"group_size:{c.group_size}"
     if live and c.units_requested and c.units_requested > MAX_AUTO_UNITS:
         return f"units:{c.units_requested}"
-    if c.confidence < MIN_CONFIDENCE:
+    # Live: a vague but harmless question ("posso venire quando voglio?") goes to the answer model,
+    # which can still hand over with the escalate tool; the strong model answers it (routing).
+    if c.confidence < MIN_CONFIDENCE and not live:
         return f"low_confidence:{c.confidence:.2f}"
     return None
 

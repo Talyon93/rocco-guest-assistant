@@ -322,6 +322,7 @@ def test_english_signature_is_localized():
         ({"intent": "events", "group_size": 14}, "intent:events"),
         ({"intent": "booking", "units_requested": 3}, "units:3"),
         ({"intent": "booking", "units_requested": 2}, None),
+        ({"intent": "booking", "confidence": 0.5}, None),
         ({"intent": "complaint", "private_event": True}, "intent:complaint"),
     ],
 )
@@ -366,7 +367,8 @@ def test_answer_turn_ends_with_language_and_year_rule():
 
     turn = answer_user("dal 24 al 30 giugno", date(2026, 11, 24), classification(language="it"), "")
     assert turn.endswith(
-        "Reply in Italian. A date without a year means its next occurrence after today."
+        "Reply in Italian. A date without a year means its next occurrence after today: "
+        "use it without asking the guest to confirm the year."
     )
 
 
